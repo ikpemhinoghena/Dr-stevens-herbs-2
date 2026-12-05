@@ -8,14 +8,16 @@ import {enabled,syncCloud,loginCloud,uploadCloud,project,cloudRequest} from './c
 import {orders,createOrder,updateOrder} from './orders.mjs';
 import {categories,formats,publishFields} from './catalogue-options.mjs';
 import {getSession,createSession,endSession,rateLimit,getPreferences,savePreferences} from './runtime-state.mjs';
+import {products as seedProducts} from './data.mjs';
 const root=path.resolve('dist'), generated=path.join(storage,'pages');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const setupPath=path.join(storage,'setup-key');
 if(!configured()&&!fs.existsSync(setupPath))fs.writeFileSync(setupPath,randomBytes(24).toString('hex'),{mode:0o600});
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const publicCatalogue=()=>listProducts(true).map(({price,currency,sku,revision,updatedAt,status,...product})=>product);
+const storefrontProducts=()=>{const products=listProducts(true);return products.length?products:seedProducts.filter(p=>p.status!=='draft')};
+const publicCatalogue=()=>storefrontProducts().map(({price,currency,sku,revision,updatedAt,status,...product})=>product);
 function refresh(){
- const products=listProducts(true).map(p=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v==='string'?escape(v):Array.isArray(v)?v.map(escape):v])));
+ const products=storefrontProducts().map(p=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v==='string'?escape(v):Array.isArray(v)?v.map(escape):v])));
  buildSite(products,generated);
  fs.writeFileSync(path.join(generated,'assets/catalogue.json'),JSON.stringify(publicCatalogue()));
 }

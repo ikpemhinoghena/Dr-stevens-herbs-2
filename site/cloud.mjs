@@ -11,7 +11,15 @@ async function request(route,options={}){
  const text=await response.text();return text?JSON.parse(text):null;
 }
 export const cloudRequest=request;
-export async function syncCloud(){if(!enabled)return;const rows=await request('/rest/v1/products?select=*&order=created_at.asc');cached=rows.map(row=>({...row.body,id:row.id,status:row.status,revision:row.revision,updatedAt:row.updated_at}));}
+export async function syncCloud(){
+ if(!enabled)return;
+ try{
+  const rows=await request('/rest/v1/products?select=*&order=created_at.asc');
+  cached=rows.map(row=>({...row.body,id:row.id,status:row.status,revision:row.revision,updatedAt:row.updated_at}));
+ }catch(error){
+  if(!cached.length)console.error('Supabase catalogue unavailable; serving the built-in catalogue fallback.');
+ }
+}
 export async function saveCloud(p,existing){
  const body={id:p.id,body:p,status:p.status,revision:existing?existing.revision+1:1,updated_at:new Date().toISOString()};
  const result=await request('/rest/v1/products'+(existing?'?id=eq.'+p.id+'&revision=eq.'+p.revision:''),{method:existing?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
